@@ -1,0 +1,65 @@
+{
+  "schema_version": "sig2.replay/1",
+  "replay_id": "demo-001",
+  "game_id": "axis-demo",
+  "vehicle_profile": "demo-vehicle",
+  "coordinate_system": "unity-y-up",
+  "source": "simulated",
+  "duration_ms": 150,
+  "sample_rate_hz": 20,
+  "frames": [
+    {
+      "t_ms": 0,
+      "axes": {
+        "steering": 0,
+        "pitch": 0,
+        "roll": 0,
+        "yaw": 0,
+        "throttle": 0.4,
+        "brake": 0
+      },
+      "environment": {
+        "wind": 0,
+        "point_density": 0.2
+      }
+    },
+    {
+      "t_ms": 50,
+      "axes": {
+        "steering": 0.15,
+        "pitch": 0.1,
+        "roll": 0.05,
+        "yaw": 0.1,
+        "throttle": 0.55,
+        "brake": 0
+      },
+      "environment": {
+        "wind": 0.2,
+        "point_density": 0.25
+      }
+    },
+    {
+      "t_ms": 100,
+      "axes": {
+        "steering": -0.3,
+        "pitch": -0.1,
+        "roll": -0.1,
+        "yaw": -0.2,
+        "throttle": 0.3,
+        "brake": 0.1
+      },
+      "environment": {
+        "wind": -0.4,
+        "point_density": 0.35
+      }
+    }
+  ],
+  "events": [
+    {
+      "t_ms": 100,
+      "event": "sharp_reversal",
+      "intensity": 0.7,
+      "source": "server_rule"
+    }
+  ]
+}

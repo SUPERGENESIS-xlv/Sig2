@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sig2.example/schemas/replay-session.schema.json",
+  "title": "Sig2 normalized replay session",
+  "description": "Versioned, engine-independent control and environment samples for a replay of up to 15 seconds. Schema validation does not establish score fairness or data provenance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "replay_id",
+    "game_id",
+    "vehicle_profile",
+    "coordinate_system",
+    "source",
+    "duration_ms",
+    "sample_rate_hz",
+    "frames",
+    "events"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sig2.replay/1"
+    },
+    "replay_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "game_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "vehicle_profile": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "coordinate_system": {
+      "const": "unity-y-up"
+    },
+    "source": {
+      "enum": [
+        "simulated",
+        "recorded"
+      ]
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 15000,
+      "multipleOf": 50
+    },
+    "sample_rate_hz": {
+      "const": 20
+    },
+    "frames": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 300,
+      "items": {
+        "$ref": "#/$defs/frame"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "axes",
+        "environment"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 14950,
+          "multipleOf": 50
+        },
+        "axes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "steering",
+            "pitch",
+            "roll",
+            "yaw",
+            "throttle",
+            "brake"
+          ],
+          "properties": {
+            "steering": {
+              "$ref": "#/$defs/signedAxis"
+            },
+            "pitch": {
+              "$ref": "#/$defs/signedAxis"
+            },
+            "roll": {
+              "$ref": "#/$defs/signedAxis"
+            },
+            "yaw": {
+              "$ref": "#/$defs/signedAxis"
+            },
+            "throttle": {
+              "$ref": "#/$defs/unitInterval"
+            },
+            "brake": {
+              "$ref": "#/$defs/unitInterval"
+            }
+          }
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "wind",
+            "point_density"
+          ],
+          "properties": {
+            "wind": {
+              "$ref": "#/$defs/signedAxis"
+            },
+            "point_density": {
+              "$ref": "#/$defs/unitInterval"
+            }
+          }
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "event",
+        "intensity",
+        "source"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 14950,
+          "multipleOf": 50
+        },
+        "event": {
+          "enum": [
+            "sharp_reversal",
+            "high_volatility",
+            "luna_event",
+            "correlation_anomaly"
+          ]
+        },
+        "intensity": {
+          "$ref": "#/$defs/unitInterval"
+        },
+        "source": {
+          "const": "server_rule"
+        }
+      }
+    },
+    "signedAxis": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+    },
+    "unitInterval": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}
