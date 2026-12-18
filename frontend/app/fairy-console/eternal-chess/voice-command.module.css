@@ -1,0 +1,195 @@
+.voicePanel {
+  border: 1px solid rgba(136, 218, 198, 0.18);
+  border-radius: 9px;
+  padding: 10px;
+  background: rgba(5, 17, 22, 0.86);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.heading h2 {
+  margin: 0;
+  color: #e2f0e8;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.kicker {
+  display: block;
+  margin-bottom: 5px;
+  color: #77c8b3;
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 6px;
+  letter-spacing: 0.13em;
+}
+
+.readyBadge,
+.loadingBadge {
+  border: 1px solid rgba(120, 235, 197, 0.25);
+  border-radius: 99px;
+  padding: 5px 7px;
+  color: #78ebc5;
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 5px;
+  letter-spacing: 0.08em;
+}
+
+.loadingBadge {
+  border-color: rgba(240, 203, 130, 0.3);
+  color: #f0cb82;
+}
+
+.commandForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 5px;
+}
+
+.commandForm input {
+  min-width: 0;
+  min-height: 31px;
+  border: 1px solid rgba(136, 218, 198, 0.2);
+  border-radius: 5px;
+  padding: 0 8px;
+  outline: 0;
+  background: rgba(1, 10, 14, 0.75);
+  color: #e3f2ea;
+  font-size: 8px;
+}
+
+.commandForm input:focus {
+  border-color: rgba(120, 235, 197, 0.55);
+}
+
+.commandForm input::placeholder {
+  color: #6d8980;
+}
+
+.commandForm button,
+.voiceButton,
+.listeningButton {
+  min-height: 29px;
+  border: 1px solid rgba(120, 235, 197, 0.28);
+  border-radius: 5px;
+  background: rgba(120, 235, 197, 0.08);
+  color: #b6eed8;
+  cursor: pointer;
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 6px;
+  letter-spacing: 0.07em;
+}
+
+.commandForm button:hover:not(:disabled),
+.voiceButton:hover:not(:disabled) {
+  background: rgba(120, 235, 197, 0.15);
+}
+
+.commandForm button:disabled,
+.voiceButton:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+}
+
+.voiceButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.listeningButton {
+  border-color: rgba(240, 203, 130, 0.45);
+  background: rgba(126, 84, 36, 0.17);
+  color: #f0cb82;
+}
+
+.permissionNote {
+  margin: 6px 0;
+  color: #758f86;
+  font-size: 5px;
+  line-height: 1.5;
+}
+
+.commandMessage {
+  max-height: 115px;
+  overflow: auto;
+  margin: 0;
+  border-left: 2px solid rgba(120, 235, 197, 0.38);
+  padding: 6px 7px;
+  background: rgba(8, 28, 27, 0.42);
+  color: #b1c8bd;
+  font-size: 7px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.weatherReport {
+  margin-top: 7px;
+  border: 1px solid rgba(134, 216, 230, 0.16);
+  border-radius: 5px;
+  padding: 7px;
+  background: rgba(7, 23, 31, 0.65);
+}
+
+.weatherTopline {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: #cfe7dd;
+  font-size: 7px;
+}
+
+.weatherTopline span {
+  color: #9dc9d2;
+  text-align: right;
+}
+
+.weatherMetrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.weatherMetrics span {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  border-top: 1px solid rgba(136, 218, 198, 0.09);
+  padding-top: 4px;
+  color: #77948a;
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 5px;
+}
+
+.weatherMetrics b {
+  color: #d3eee2;
+  font-size: 6px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.weatherReport > small {
+  display: block;
+  margin-top: 6px;
+  color: #718980;
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 5px;
+  overflow-wrap: anywhere;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}

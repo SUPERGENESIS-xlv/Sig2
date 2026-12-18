@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "duration_ms": 15000,
+  "events": [
+    { "t_ms": 0, "type": "tap_started", "label": "Android NFC tap (simulation)" },
+    { "t_ms": 2600, "type": "receipt_opened", "label": "Open Sig2 demo receipt" },
+    { "t_ms": 5600, "type": "server_verify", "label": "Verify Ed25519 receipt (demo API)" },
+    { "t_ms": 9000, "type": "audio_slot", "label": "Issue and verify audio API slot" },
+    { "t_ms": 13000, "type": "complete", "label": "Demo complete" }
+  ]
+}

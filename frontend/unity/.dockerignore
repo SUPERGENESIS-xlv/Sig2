@@ -1,0 +1,12 @@
+Library
+Temp
+Logs
+UserSettings
+obj
+build
+Build
+.idea
+.vs
+*.csproj
+*.sln
+*.ulf

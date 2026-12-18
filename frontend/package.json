@@ -1,0 +1,44 @@
+{
+  "name": "chart-ui",
+  "version": "0.1.0",
+  "private": true,
+  "bin": { "chartui": "bin/chartui.mjs" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test:backend": "python -m pytest",
+    "test": "npm run typecheck && npm run test:backend"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.2",
+    "@react-spring/three": "^10.1.2",
+    "@react-three/drei": "^10.7.8",
+    "@react-three/fiber": "^9.7.0",
+    "@react-three/postprocessing": "^3.1.1",
+    "@react-three/rapier": "^2.2.0",
+    "@react-three/xr": "^6.6.31",
+    "@use-gesture/react": "^10.3.1",
+    "framer-motion": "^12.23.12",
+    "lightweight-charts": "^5.0.8",
+    "lucide-react": "^0.468.0",
+    "next": "^15.5.0",
+    "next-auth": "^5.0.0-beta.29",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "three": "^0.185.1",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@types/three": "^0.185.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2"
+  }
+}

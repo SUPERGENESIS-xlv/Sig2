@@ -1,0 +1,32 @@
+services:
+  demo-api:
+    build:
+      context: .
+      dockerfile: services/sig2-demo-api/Dockerfile
+    environment:
+      SIG2_DEMO_MODE: "1"
+    ports:
+      - "127.0.0.1:5001:5000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: "no"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    environment:
+      SIG2_DEMO_API_URL: http://demo-api:5000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      demo-api:
+        condition: service_healthy
+    restart: "no"

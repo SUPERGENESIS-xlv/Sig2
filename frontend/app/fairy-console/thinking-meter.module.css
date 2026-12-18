@@ -1,0 +1,116 @@
+.meter {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+  border: 1px solid var(--fairy-accent-border, rgba(114, 242, 208, 0.32));
+  border-radius: 8px;
+  padding: 9px;
+  background: rgba(2, 11, 14, 0.6);
+  box-shadow: inset 0 0 20px var(--fairy-accent-glow, rgba(114, 242, 208, 0.08));
+}
+
+.meterHeading,
+.promptLine {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.meterHeading {
+  color: var(--fairy-accent, #72f2d0);
+}
+
+.meterHeading b {
+  color: #eef7f2;
+  font-size: 9px;
+}
+
+.promptLine {
+  justify-content: flex-start;
+  color: #819c94;
+}
+
+.promptLine b {
+  overflow: hidden;
+  color: #d3e2dc;
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stages li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #668078;
+  font: 6px var(--font-ibm-plex-mono), monospace;
+  letter-spacing: 0.04em;
+}
+
+.stages li i {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: #47615b;
+}
+
+.stages li[data-state="complete"] {
+  color: #b6d5ca;
+}
+
+.stages li[data-state="complete"] i,
+.stages li[data-state="active"] i {
+  background: var(--fairy-accent, #72f2d0);
+  box-shadow: 0 0 7px var(--fairy-accent-glow, rgba(114, 242, 208, 0.4));
+}
+
+.stages li[data-state="active"] {
+  color: var(--fairy-accent, #72f2d0);
+}
+
+.track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(173, 206, 194, 0.14);
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--fairy-accent, #72f2d0), #eaf5f0);
+  box-shadow: 0 0 12px var(--fairy-accent-glow, rgba(114, 242, 208, 0.4));
+  transition: width 90ms linear;
+}
+
+.meter > small {
+  color: #718b83;
+  font-size: 7px;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track span {
+    transition-duration: 1ms;
+  }
+}

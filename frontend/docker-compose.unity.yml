@@ -1,0 +1,18 @@
+services:
+  unity-build:
+    profiles:
+      - unity
+    build:
+      context: ./unity
+      dockerfile: Dockerfile
+      args:
+        UNITY_EDITOR_IMAGE: ${UNITY_EDITOR_IMAGE:-unityci/editor:ubuntu-6000.0.23f1-android-3}
+    volumes:
+      - type: bind
+        source: ${UNITY_LICENSE_PATH:?Set UNITY_LICENSE_PATH to an activated Unity_lic.ulf file}
+        target: /root/.local/share/unity3d/Unity/Unity_lic.ulf
+        read_only: true
+      - type: bind
+        source: ./artifacts/unity
+        target: /project/build
+    restart: "no"
