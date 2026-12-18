@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import F1DataPanel, { type F1ReplayData, type F1ReplayDriver } from "./F1DataPanel";
 import styles from "./f1-field-test.module.css";
 
 type TeamId = "gemGreen" | "chartUi";
@@ -181,6 +182,34 @@ function createOutcome(
   };
 }
 
+function getReplayLapState(
+  driver: F1ReplayDriver,
+  timeOrigin: string,
+  elapsedSeconds: number,
+) {
+  const origin = Date.parse(timeOrigin);
+  let state = { progress: 0, lapNumber: 0 };
+
+  for (const lap of driver.lapRecords) {
+    const start = (Date.parse(lap.dateStart) - origin) / 1000;
+    if (lap.duration === null || lap.duration <= 0 || !Number.isFinite(start)) continue;
+    if (elapsedSeconds < start) break;
+
+    const fraction = Math.min(1, Math.max(0, (elapsedSeconds - start) / lap.duration));
+    state = {
+      progress: lap.lapNumber - 1 + fraction,
+      lapNumber: lap.lapNumber,
+    };
+    if (fraction < 1) break;
+  }
+
+  return state;
+}
+
+function getReplayTeamColor(value: string): string {
+  return /^[\da-f]{6}$/i.test(value) ? `#${value}` : "#65efbb";
+}
+
 function initialTelemetry(): Telemetry {
   return {
     ...createSimulation(),
@@ -205,6 +234,12 @@ export default function F1FieldTest() {
     gemGreen: 0,
     chartUi: 0,
   });
+  const [raceReplay, setRaceReplay] = useState<F1ReplayData | null>(null);
+  const [displayMode, setDisplayMode] = useState<"handling" | "replay">("handling");
+  const [replaySeconds, setReplaySeconds] = useState(0);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replayRate, setReplayRate] = useState(1);
+  const replayTimeRef = useRef(0);
 
   const syncInputs = useCallback(() => {
     const keys = keysRef.current;
@@ -368,6 +403,36 @@ export default function F1FieldTest() {
     return () => window.cancelAnimationFrame(frameId);
   }, []);
 
+  useEffect(() => {
+    if (!replayPlaying || !raceReplay) return;
+    let lastFrame = performance.now();
+    let frameId = 0;
+
+    const advance = (now: number) => {
+      const elapsed = Math.max(0, (now - lastFrame) / 1000) * replayRate;
+      lastFrame = now;
+      const next = Math.min(raceReplay.durationSeconds, replayTimeRef.current + elapsed);
+      replayTimeRef.current = next;
+      setReplaySeconds(next);
+      if (next >= raceReplay.durationSeconds) {
+        setReplayPlaying(false);
+        return;
+      }
+      frameId = window.requestAnimationFrame(advance);
+    };
+
+    frameId = window.requestAnimationFrame(advance);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [raceReplay, replayPlaying, replayRate]);
+
+  const handleReplayReady = useCallback((replay: F1ReplayData | null) => {
+    setRaceReplay(replay);
+    setReplayPlaying(false);
+    setDisplayMode("handling");
+    replayTimeRef.current = 0;
+    setReplaySeconds(0);
+  }, []);
+
   function startRetest() {
     if (runState === "running") return;
     const nextRun = runNumberRef.current + 1;
@@ -385,6 +450,23 @@ export default function F1FieldTest() {
     pointerControlsRef.current.clear();
     setTelemetry(initialTelemetry());
     setRunState("running");
+  }
+
+  function seekReplay(nextSeconds: number) {
+    if (!raceReplay) return;
+    const next = Math.max(0, Math.min(raceReplay.durationSeconds, nextSeconds));
+    replayTimeRef.current = next;
+    setReplaySeconds(next);
+  }
+
+  function toggleReplay() {
+    if (!raceReplay) return;
+    if (replayPlaying) {
+      setReplayPlaying(false);
+      return;
+    }
+    if (replaySeconds >= raceReplay.durationSeconds) seekReplay(0);
+    setReplayPlaying(true);
   }
 
   function resetChampionship() {
@@ -413,6 +495,13 @@ export default function F1FieldTest() {
   const carPosition = trackPosition(telemetry.progress, telemetry.lateralM);
   const steerAngle = telemetry.controls.steer * 112;
   const progressPercent = Math.round(telemetry.progress * 100);
+  const replayProgressPercent = raceReplay
+    ? Math.round((replaySeconds / raceReplay.durationSeconds) * 100)
+    : 0;
+  const replayDriversState = raceReplay?.drivers.map((driver) => ({
+    driver,
+    lapState: getReplayLapState(driver, raceReplay.timeOrigin, replaySeconds),
+  })) ?? [];
   const opponentTeam: TeamId = selectedTeam === "gemGreen" ? "chartUi" : "gemGreen";
   const isTied = constructorPoints.gemGreen === constructorPoints.chartUi;
   const leaderTeam: TeamId | null = isTied
@@ -429,10 +518,10 @@ export default function F1FieldTest() {
           <span className={styles.brandMark}>F1</span>
           <span>
             <b>FIELD TEST // DUAL CONSTRUCTOR</b>
-            <small>CHARTUI · LOCAL HANDLING SIMULATOR</small>
+            <small>OPENF1 DATA · LOCAL HANDLING SIMULATOR</small>
           </span>
         </a>
-        <span className={styles.demoBadge}><i /> OFFICIAL TELEMETRY NOT CONNECTED</span>
+        <span className={styles.demoBadge}><i /> ARCHIVE + LIVE API READY</span>
         <a className={styles.backLink} href="/fairy-console/flightdeck">← Flightdeck</a>
       </header>
 
@@ -450,6 +539,8 @@ export default function F1FieldTest() {
         </div>
       </section>
 
+      <F1DataPanel onReplayReady={handleReplayReady} />
+
       <div className={styles.dashboard}>
         <section className={styles.cockpitPanel} aria-label="Car handling simulator">
           <div className={styles.panelHeader}>
@@ -457,9 +548,34 @@ export default function F1FieldTest() {
               <span className={styles.kicker}>COCKPIT / DRIVER INPUT</span>
               <h2>Handling retest</h2>
             </div>
-            <span className={runState === "running" ? styles.runningBadge : styles.readyBadge}>
-              {runState === "running" ? "LIVE · SIMULATING" : runState === "finished" ? "LAP COMPLETE" : "READY"}
+            <span className={displayMode === "replay" ? styles.dataLiveBadge : runState === "running" ? styles.runningBadge : styles.readyBadge}>
+              {displayMode === "replay"
+                ? replayPlaying ? "ARCHIVE · PLAYING" : "ARCHIVE · PAUSED"
+                : runState === "running" ? "LIVE · SIMULATING" : runState === "finished" ? "LAP COMPLETE" : "READY"}
             </span>
+          </div>
+
+          <div className={styles.retestModeSwitch} aria-label="Handling retest display mode">
+            <button
+              type="button"
+              className={displayMode === "handling" ? styles.retestModeActive : styles.retestModeButton}
+              aria-pressed={displayMode === "handling"}
+              onClick={() => {
+                setReplayPlaying(false);
+                setDisplayMode("handling");
+              }}
+            >
+              HANDLING TEST
+            </button>
+            <button
+              type="button"
+              className={displayMode === "replay" ? styles.retestModeActive : styles.retestModeButton}
+              aria-pressed={displayMode === "replay"}
+              disabled={!raceReplay || runState === "running"}
+              onClick={() => setDisplayMode("replay")}
+            >
+              HISTORICAL REPLAY
+            </button>
           </div>
 
           <div className={styles.cockpitScene}>
@@ -471,7 +587,14 @@ export default function F1FieldTest() {
               className={styles.cockpitImage}
             />
             <div className={styles.sceneScrim} />
-            <svg className={styles.trackSvg} viewBox="0 0 1000 520" role="img" aria-label="Live position on a synthetic 1 kilometre test circuit">
+            <svg
+              className={styles.trackSvg}
+              viewBox="0 0 1000 520"
+              role="img"
+              aria-label={displayMode === "replay"
+                ? "Historical lap timestamps shown on a schematic, not geographic, circuit"
+                : "Live position on a synthetic 1 kilometre test circuit"}
+            >
               <path d={TRACK_PATH} className={styles.trackOuter} />
               <path d={TRACK_PATH} className={styles.trackSurface} />
               <path d={TRACK_PATH} className={styles.trackCenter} />
@@ -479,35 +602,136 @@ export default function F1FieldTest() {
                 const point = trackCenterline(sector / 3);
                 return <circle key={sector} cx={point.x} cy={point.y} r="7" className={styles.sectorDot} />;
               })}
-              <g transform={`translate(${carPosition.x} ${carPosition.y}) rotate(${carPosition.angle + steerAngle * 0.08})`}>
-                <rect x="-20" y="-13" width="40" height="26" rx="8" fill={team.color} className={styles.carBody} />
-                <path d="M-5 -10 L7 -8 L13 0 L7 8 L-5 10 Z" fill="#091318" />
-                <rect x="-14" y="-16" width="11" height="5" rx="2" className={styles.tire} />
-                <rect x="7" y="-16" width="11" height="5" rx="2" className={styles.tire} />
-                <rect x="-14" y="11" width="11" height="5" rx="2" className={styles.tire} />
-                <rect x="7" y="11" width="11" height="5" rx="2" className={styles.tire} />
-                <path d="M17 -13 L23 -16 L23 16 L17 13" fill={team.color} />
-              </g>
+              {displayMode === "replay" && raceReplay
+                ? replayDriversState.map(({ driver, lapState }, index) => {
+                    const position = trackPosition(lapState.progress % 1, index === 0 ? -9 : 9);
+                    const color = getReplayTeamColor(driver.teamColor);
+                    return (
+                      <g
+                        key={driver.driverNumber}
+                        transform={`translate(${position.x} ${position.y}) rotate(${position.angle})`}
+                      >
+                        <rect x="-20" y="-13" width="40" height="26" rx="8" fill={color} className={styles.carBody} />
+                        <path d="M-5 -10 L7 -8 L13 0 L7 8 L-5 10 Z" fill="#091318" />
+                        <rect x="-14" y="-16" width="11" height="5" rx="2" className={styles.tire} />
+                        <rect x="7" y="-16" width="11" height="5" rx="2" className={styles.tire} />
+                        <rect x="-14" y="11" width="11" height="5" rx="2" className={styles.tire} />
+                        <rect x="7" y="11" width="11" height="5" rx="2" className={styles.tire} />
+                        <path d="M17 -13 L23 -16 L23 16 L17 13" fill={color} />
+                        <text x="0" y="-19" className={styles.replayCarLabel}>{driver.acronym}</text>
+                      </g>
+                    );
+                  })
+                : (
+                    <g transform={`translate(${carPosition.x} ${carPosition.y}) rotate(${carPosition.angle + steerAngle * 0.08})`}>
+                      <rect x="-20" y="-13" width="40" height="26" rx="8" fill={team.color} className={styles.carBody} />
+                      <path d="M-5 -10 L7 -8 L13 0 L7 8 L-5 10 Z" fill="#091318" />
+                      <rect x="-14" y="-16" width="11" height="5" rx="2" className={styles.tire} />
+                      <rect x="7" y="-16" width="11" height="5" rx="2" className={styles.tire} />
+                      <rect x="-14" y="11" width="11" height="5" rx="2" className={styles.tire} />
+                      <rect x="7" y="11" width="11" height="5" rx="2" className={styles.tire} />
+                      <path d="M17 -13 L23 -16 L23 16 L17 13" fill={team.color} />
+                    </g>
+                  )}
             </svg>
             <div className={styles.sceneTopline}>
-              <span><i className={styles.liveDot} /> TEST CIRCUIT / SYNTHETIC</span>
-              <span>PROGRESS <b>{progressPercent}%</b></span>
+              <span><i className={styles.liveDot} /> {displayMode === "replay" ? "HISTORICAL TIMING / SCHEMATIC" : "TEST CIRCUIT / SYNTHETIC"}</span>
+              <span>PROGRESS <b>{displayMode === "replay" ? replayProgressPercent : progressPercent}%</b></span>
             </div>
             <div className={styles.sceneTelemetry}>
-              <div><small>SPEED</small><b>{Math.round(telemetry.speedKph)}<i>km/h</i></b></div>
-              <div><small>GEAR</small><b>{Math.min(8, 1 + Math.floor(telemetry.speedKph / 42))}</b></div>
-              <div><small>LAP TIMER</small><b>{formatTime(telemetry.elapsedSeconds || null)}</b></div>
+              {displayMode === "replay" && raceReplay ? (
+                <>
+                  <div><small>RACE CLOCK</small><b>{formatTime(replaySeconds)}</b></div>
+                  <div><small>PLAYBACK</small><b>{replayRate}×</b></div>
+                  <div><small>SESSION</small><b>{raceReplay.session.circuit}</b></div>
+                </>
+              ) : (
+                <>
+                  <div><small>SPEED</small><b>{Math.round(telemetry.speedKph)}<i>km/h</i></b></div>
+                  <div><small>GEAR</small><b>{Math.min(8, 1 + Math.floor(telemetry.speedKph / 42))}</b></div>
+                  <div><small>LAP TIMER</small><b>{formatTime(telemetry.elapsedSeconds || null)}</b></div>
+                </>
+              )}
             </div>
-            {telemetry.offTrack && <span className={styles.offTrackFlag}>OFF TRACK · GRIP REDUCED</span>}
+            {displayMode === "handling" && telemetry.offTrack && <span className={styles.offTrackFlag}>OFF TRACK · GRIP REDUCED</span>}
           </div>
 
           <div className={styles.telemetryStrip}>
-            <div><span>SECTOR 01</span><b>{formatTime(telemetry.sectorTimes[0])}</b></div>
-            <div><span>SECTOR 02</span><b>{formatTime(telemetry.sectorTimes[1])}</b></div>
-            <div><span>SECTOR 03</span><b>{formatTime(telemetry.sectorTimes[2])}</b></div>
-            <div><span>OFF-TRACK</span><b>{telemetry.offTrackCount}</b></div>
+            {displayMode === "replay" && raceReplay
+              ? (
+                  <>
+                    {replayDriversState.map(({ driver, lapState }) => (
+                      <div key={driver.driverNumber}>
+                        <span>FINISH P{driver.position} · {driver.acronym}</span>
+                        <b>LAP {String(lapState.lapNumber).padStart(2, "0")} / {driver.lapRecords.length}</b>
+                      </div>
+                    ))}
+                    <div><span>REPLAY TIME</span><b>{formatTime(replaySeconds)}</b></div>
+                    <div><span>TIME SOURCE</span><b>OPENF1 LAP DATA</b></div>
+                  </>
+                )
+              : (
+                  <>
+                    <div><span>SECTOR 01</span><b>{formatTime(telemetry.sectorTimes[0])}</b></div>
+                    <div><span>SECTOR 02</span><b>{formatTime(telemetry.sectorTimes[1])}</b></div>
+                    <div><span>SECTOR 03</span><b>{formatTime(telemetry.sectorTimes[2])}</b></div>
+                    <div><span>OFF-TRACK</span><b>{telemetry.offTrackCount}</b></div>
+                  </>
+                )}
           </div>
 
+          {displayMode === "replay" && raceReplay ? (
+            <div className={styles.replayControls}>
+              <div className={styles.replayLegend}>
+                {raceReplay.drivers.map((driver) => {
+                  const color = getReplayTeamColor(driver.teamColor);
+                  return (
+                    <span key={driver.driverNumber} style={{ borderColor: color }}>
+                      <i style={{ backgroundColor: color }} />
+                      P{driver.position} · {driver.acronym} · {driver.team}
+                    </span>
+                  );
+                })}
+              </div>
+              <div className={styles.replayTransport}>
+                <button type="button" onClick={() => seekReplay(replaySeconds - 10)}>−10 SEC</button>
+                <button type="button" className={styles.replayPlayButton} onClick={toggleReplay}>
+                  {replayPlaying ? "PAUSE" : replaySeconds >= raceReplay.durationSeconds ? "REPLAY" : "PLAY"}
+                </button>
+                <button type="button" onClick={() => seekReplay(replaySeconds + 10)}>+10 SEC</button>
+                <label>
+                  <span>PLAYBACK SPEED</span>
+                  <select
+                    value={replayRate}
+                    onChange={(event) => setReplayRate(Number(event.target.value))}
+                    aria-label="Historical replay speed"
+                  >
+                    <option value={1}>1×</option>
+                    <option value={4}>4×</option>
+                    <option value={16}>16×</option>
+                    <option value={60}>60×</option>
+                  </select>
+                </label>
+              </div>
+              <div className={styles.replayTimeline}>
+                <span>{formatTime(replaySeconds)}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={raceReplay.durationSeconds}
+                  step={0.1}
+                  value={replaySeconds}
+                  onChange={(event) => seekReplay(Number(event.target.value))}
+                  aria-label="Historical replay timeline"
+                />
+                <span>{formatTime(raceReplay.durationSeconds)}</span>
+              </div>
+              <p className={styles.replayDisclaimer}>
+                Official OpenF1 lap timestamps drive playback. Car positions are mapped to this schematic track; GPS trajectories are not included.
+                <a href={raceReplay.sourceUrl} target="_blank" rel="noreferrer">OPENF1 SOURCE ↗</a>
+              </p>
+            </div>
+          ) : (
           <div className={styles.driverControls}>
             <div className={styles.wheelControl}>
               <div className={styles.steeringWheel} style={{ transform: `rotate(${steerAngle}deg)` }} aria-label={`Steering input ${telemetry.controls.steer}`}>
@@ -581,7 +805,12 @@ export default function F1FieldTest() {
               </button>
             </div>
           </div>
-          <p className={styles.inputHint}>KEYBOARD: W / ↑ throttle · S / ↓ brake · A / D steer · touch controls also supported</p>
+          )}
+          <p className={styles.inputHint}>
+            {displayMode === "replay"
+              ? `ARCHIVE REPLAY · ${raceReplay?.session.circuit ?? "NO SESSION"} · SELECT A RACE PAIR ABOVE TO LOAD`
+              : "KEYBOARD: W / ↑ throttle · S / ↓ brake · A / D steer · touch controls also supported"}
+          </p>
         </section>
 
         <aside className={styles.scoreColumn} aria-label="Constructor and field score panels">
@@ -715,7 +944,7 @@ export default function F1FieldTest() {
       </div>
 
       <footer className={styles.footer}>
-        <span>LOCAL SIMULATION · FICTIONAL TEAMS · NO VEHICLE OUTPUT</span>
+        <span>{displayMode === "replay" ? "OPENF1 HISTORICAL REPLAY · SCHEMATIC TRACK · NO GPS" : "LOCAL SIMULATION · FICTIONAL TEAMS · NO VEHICLE OUTPUT"}</span>
         <span>{outcome ? `LAST LAP ${formatTime(outcome.lapSeconds)} · ${new Date(outcome.completedAt).toLocaleTimeString()}` : "NO COMPLETED LAPS"}</span>
       </footer>
     </main>

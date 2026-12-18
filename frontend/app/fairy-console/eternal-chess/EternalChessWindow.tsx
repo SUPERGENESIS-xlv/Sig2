@@ -126,6 +126,7 @@ function advanceGame(state: GameState): GameState {
 export default function EternalChessWindow() {
   const [game, setGame] = useState<GameState>(initialGame);
   const [paused, setPaused] = useState(false);
+  const [localNow, setLocalNow] = useState<Date | null>(null);
   const [participantRef, setParticipantRef] = useState("ASSIGNING");
   const [recording, setRecording] = useState(false);
   const [screenSaverStatus, setScreenSaverStatus] = useState("");
@@ -136,6 +137,12 @@ export default function EternalChessWindow() {
 
   useEffect(() => {
     setParticipantRef(`LOCAL-${crypto.randomUUID().slice(0, 8).toUpperCase()}`);
+  }, []);
+
+  useEffect(() => {
+    setLocalNow(new Date());
+    const timer = window.setInterval(() => setLocalNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -293,20 +300,54 @@ export default function EternalChessWindow() {
       <section className={styles.intro}>
         <div>
           <p className={styles.kicker}>SEO NIGHT SHIFT / SCREEN-SAVER TEST</p>
-          <h1>Eternal Chess — Slow Moves, No Collisions.</h1>
+          <h1>
+            <a className={styles.titleLink} href="#chessboard">
+              Eternal Chess — Slow Moves, No Collisions.
+            </a>
+          </h1>
           <p>
             FairyとLUNAは別々のビショップ路を巡回します。STARTとWAYPOINTを予約し、
            相手の駒・予約マスへの進入を各手で確認します。
           </p>
         </div>
-        <div className={styles.guardBadge}>
-          <span>COLLISION GUARD</span>
-          <b>ACTIVE</b>
+        <div className={styles.introAside}>
+          <div className={styles.matrixClock} role="timer" aria-label="Local device time">
+            <div className={styles.matrixGrid} aria-hidden="true">
+              {Array.from({ length: 16 }, (_, index) => <i key={index} />)}
+            </div>
+            <div className={styles.matrixReadout}>
+              <span>NOMAD MATRIX / LOCAL TIME</span>
+              <time dateTime={localNow?.toISOString()}>
+                {localNow
+                  ? new Intl.DateTimeFormat("ja-JP", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                      hourCycle: "h23",
+                    }).format(localNow)
+                  : "--:--:--"}
+              </time>
+              <small>
+                {localNow
+                  ? new Intl.DateTimeFormat("ja-JP", {
+                      year: "numeric",
+                      month: "short",
+                      day: "2-digit",
+                      weekday: "short",
+                    }).format(localNow)
+                  : "SYNCING DEVICE CLOCK"}
+              </small>
+            </div>
+          </div>
+          <div className={styles.guardBadge}>
+            <span>COLLISION GUARD</span>
+            <b>ACTIVE</b>
+          </div>
         </div>
       </section>
 
       <div className={styles.layout}>
-        <section className={styles.boardPanel} aria-labelledby="board-title">
+        <section id="chessboard" className={styles.boardPanel} aria-labelledby="board-title">
           <div className={styles.panelHeading}>
             <div>
               <span className={styles.kicker}>LOW-ANGLE 3D / CRYSTAL SKULLS</span>

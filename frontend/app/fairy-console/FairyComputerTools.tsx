@@ -334,7 +334,7 @@ export default function FairyComputerTools() {
               <div className={styles.appLinks}>
                 <a href="/fairy-console/land">Land editor <span>↗</span></a>
                 <a href="/fairy-console/nfc-demo">NFC / RFID receipt <span>↗</span></a>
-                <a href="/fairy-console/eternal-chess">Chess window <span>↗</span></a>
+                <a href="/fairy-console/eternal-chess">Eternal Chess — Slow Moves, No Collisions. <span>↗</span></a>
               </div>
               <p className={styles.deviceBoundary}>
                 OS通知・他アプリのアカウントには接続しません。時計パネルから手袋の動作設定は変更できません。
